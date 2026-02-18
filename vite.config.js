@@ -1,6 +1,7 @@
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
 
+// https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
   server: {
@@ -8,16 +9,8 @@ export default defineConfig({
       '/groq': {
         target: 'https://api.groq.com/openai/v1',
         changeOrigin: true,
-        secure: true,
         rewrite: (path) => path.replace(/^\/groq/, ''),
-        configure: (proxy) => {
-          proxy.on('proxyRes', (proxyRes) => {
-            if (proxyRes.headers['set-cookie']) {
-              delete proxyRes.headers['set-cookie'];
-            }
-          });
-        },
       },
     },
   },
-}) 
+})

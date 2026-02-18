@@ -25,7 +25,7 @@ const Welcome = () => {
             <div className="flex items-center gap-3">
               <div className="h-20 w-20 rounded-xl bg-white/10 flex items-center justify-center text-4xl">📚</div>
               <div>
-                <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight">StudyTogether</h1>
+                <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight">StudyGrid</h1>
                 <p className="text-slate-300 mt-1">Collaborative study rooms, AI-powered study tools, and live sessions — all in one place.</p>
               </div>
             </div>
@@ -33,7 +33,7 @@ const Welcome = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
               <Feature title="Organize Groups" desc="Create, share files, and run sessions with your classmates." icon="🧩" />
               <Feature title="AI Study Tools" desc="Summaries, flashcards, and quizzes generated from your notes." icon="🤖" />
-              <Feature title="Live Sessions" desc="Schedule meetings and join instantly with a click." icon="🎥" />
+              <Feature title="Live Session Recording" desc="Record your study sessions with one click. Our AI automatically transcribes and summarizes the content." icon="🎙️" />
               <Feature title="Secure" desc="Built on Supabase with secure auth & storage." icon="🔒" />
             </div>
 
@@ -44,7 +44,7 @@ const Welcome = () => {
                 className="inline-flex items-center gap-3 bg-gradient-to-r from-indigo-500 to-sky-500 px-6 py-3 rounded-full font-semibold shadow-xl transform hover:scale-[1.02] transition"
               >
                 <span>Get Started</span>
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14M13 5l7 7-7 7" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14M13 5l7 7-7 7" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
               </button>
 
               <button

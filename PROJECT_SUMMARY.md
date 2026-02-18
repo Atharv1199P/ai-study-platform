@@ -55,7 +55,22 @@
 - ✅ Group membership management
 - ✅ Role display in UI
 
-### 8. UI/UX
+### 8. Live Sessions & Recording
+- ✅ Schedule live sessions (Teacher)
+- ✅ Join Jitsi Meet calls within the app
+- ✅ Record audio of sessions (Teacher)
+- ✅ **AI Transcription**: Automatically transcribe recorded audio
+- ✅ **AI Session Summary**: Generate summaries from transcriptions
+- ✅ Playback of session recordings
+
+### 9. Attendance Tracking
+- ✅ Students prompted for details when joining
+- ✅ Attendance recorded in Supabase
+- ✅ Teachers can view attendance lists per session
+- ✅ Exportable data (via view)
+- ✅ Secure RLS policies for attendance data
+
+### 10. UI/UX
 - ✅ Responsive design with Tailwind CSS
 - ✅ Clean, modern student-friendly UI
 - ✅ Loading states
@@ -79,10 +94,10 @@ src/
 │   ├── StudyGroup.jsx          # Study group page
 │   └── Welcome.jsx             # Welcome page
 ├── services/
-│   ├── Supabase.js             # Supabase configuration
+│   ├── supabase.js             # Supabase configuration
 │   ├── openai.js               # Groq API integration
 │   ├── fileParser.js           # File parsing utilities
-│   └── rateLimiter.js          # API rate limiting
+│   └── transcription.js        # Audio transcription service
 ├── App.jsx                     # Main app with routing
 ├── main.jsx                    # Entry point
 └── index.css                   # Global styles with Tailwind
@@ -187,6 +202,8 @@ src/
 - Timestamp formatting
 - Auto-scroll in chat
 - File type support (PDF, DOCX, TXT)
+- Live session audio recording and transcription
+- Automatic AI summary generation for sessions
 
 ## 🐛 Error Handling
 

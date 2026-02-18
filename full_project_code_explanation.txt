@@ -1,0 +1,625 @@
+# StudyGrid Project - Complete Code Explanation
+
+## Project Overview
+StudyGrid is a collaborative study platform that enables teachers and students to create study groups, share files, conduct live sessions, and use AI-powered study tools. The application uses React for the frontend and Supabase for backend services including authentication, database, and storage.
+
+## Project Structure
+```
+src/
+├── components/         # Reusable UI components
+├── context/           # React Context providers
+├── pages/             # Main application pages
+├── services/          # Backend service integrations
+├── App.jsx           # Main application router
+├── main.jsx          # Entry point
+├── App.css           # Global styles
+└── index.css         # Base styles
+```
+
+## Detailed Code Explanations
+
+### 1. Main Application Files
+
+#### App.jsx
+**Purpose**: Main application router and entry point for the UI
+**Components**: Uses React Router for navigation between pages
+**Imported files**: 
+- React Router DOM for routing
+- AuthContext for authentication state
+- ProtectedRoute for authenticated routes
+- Layout for consistent page structure
+- Lazy-loaded page components (Login, Register, Dashboard, StudyGroup, Welcome)
+**Hooks**: Suspense for lazy loading, useAuth for authentication context
+**Methods**: AppRoutes component manages all route definitions
+
+**Detailed Code Flow**:
+- The App component sets up BrowserRouter with v7_startTransition for improved performance
+- AuthProvider wraps the entire application to provide authentication context
+- AppRoutes component manages conditional routing based on authentication state
+- Routes include Welcome (public), Login/Register (redirect if logged in), and protected routes (Dashboard, StudyGroup)
+- Suspense is used with a fallback spinner for lazy-loaded components
+- ProtectedRoute ensures only authenticated users can access certain pages
+
+#### main.jsx
+**Purpose**: Entry point of the React application
+**Components**: Renders the App component with StrictMode
+**Imported files**: React StrictMode, createRoot from react-dom, App component
+**Functions**: Initializes the React app in the root DOM element
+
+### 2. Authentication and Context Files
+
+#### context/AuthContext.jsx
+**Purpose**: Manages user authentication state across the application
+**Components**: AuthProvider component that wraps the app
+**Imported files**: React hooks, Supabase client
+**Hooks**: useState, useEffect, useCallback, useMemo
+**Methods**:
+- register(): Creates new user accounts
+- login(): Authenticates existing users
+- logout(): Signs out users
+- loadProfile(): Loads user profile data
+- onAuthStateChange(): Listens for authentication changes
+
+**Detailed Code Flow**:
+- The AuthProvider initializes states for currentUser, userData, loading, and wasAuthenticated
+- useEffect initializes authentication by getting the current session
+- onAuthStateChange listener subscribes to authentication state changes
+- register() creates a new user via Supabase auth and inserts profile data
+- login() authenticates a user with email and password
+- logout() signs out the user and resets states
+- loadProfile() fetches user profile data from the users table
+- The context value is memoized for performance
+
+#### services/supabase.js
+**Purpose**: Initializes and exports the Supabase client
+**Components**: Supabase client configuration
+**Imported files**: Supabase JavaScript library
+**Methods**: Creates either a real Supabase client or a mock client for development
+**Features**: Handles environment variable configuration for Supabase
+
+**Detailed Code Flow**:
+- Environment variables VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are checked
+- If missing, a mock Supabase client is created with stubbed methods
+- If present, a real Supabase client is created with auth configuration
+- The client is exported for use throughout the application
+
+### 3. Component Files
+
+#### components/Layout.jsx
+**Purpose**: Provides consistent layout structure for pages
+**Components**: Header with logo, main content area, footer
+**Imported files**: None
+**Methods**: Simple React component rendering layout elements
+
+#### components/ProtectedRoute.jsx
+**Purpose**: Ensures only authenticated users can access certain routes
+**Components**: Conditional rendering based on authentication status
+**Imported files**: useAuth hook from AuthContext
+**Methods**: Redirects unauthenticated users to login page
+
+**Detailed Code Flow**:
+- Checks if user is loading or if userData is not yet loaded
+- Shows a loading spinner while checking authentication
+- If authenticated and userData is loaded, renders children
+- Otherwise redirects to login page
+
+### 4. Page Components
+
+#### pages/Welcome.jsx
+**Purpose**: Landing page for the application
+**Components**: Animated welcome screen with feature highlights
+**Imported files**: React Router for navigation
+**Hooks**: useNavigate for routing
+**Methods**: Feature component for displaying feature cards
+
+#### pages/Login.jsx
+**Purpose**: User authentication page
+**Components**: Email/password form with validation
+**Imported files**: React Router, AuthContext
+**Hooks**: useState for form state management
+**Methods**:
+- handleSubmit(): Processes login form submission
+- Uses useAuth hook for authentication
+
+**Detailed Code Flow**:
+- Uses useState for email, password, error, and loading states
+- handleSubmit() prevents default form submission
+- Calls login function from useAuth hook
+- Navigates to dashboard on success
+- Shows error message on failure
+
+#### pages/Register.jsx
+**Purpose**: User registration page
+**Components**: Registration form with name, email, password, and role selection
+**Imported files**: React Router, AuthContext
+**Hooks**: useState for form state
+**Methods**:
+- handleSubmit(): Processes registration form
+- Validates password length
+
+**Detailed Code Flow**:
+- Uses useState for name, email, password, role, error, and loading states
+- handleSubmit() validates password length
+- Calls register function from useAuth hook
+- Navigates to dashboard on success
+
+#### pages/Dashboard.jsx
+**Purpose**: Main dashboard showing user's study groups
+**Components**: Group cards, stats display, create/join modals
+**Imported files**: React hooks, React Router, AuthContext, Supabase client
+**Hooks**: useState, useEffect for data fetching
+**Methods**:
+- fetchGroups(): Retrieves user's study groups
+- createGroup(): Creates new study group
+- joinGroup(): Joins existing group by ID
+- handleJoinGroup(): Alternative group joining method
+- handleDeleteGroup(): Deletes a study group
+- performGroupDeletion(): Actual deletion logic with confirmation
+- verifyTeacherPassword(): Verifies teacher password for sensitive actions
+- requirePasswordForTeacher(): Requires password verification for teachers
+- executePasswordAction(): Executes action after password verification
+
+**Detailed Code Flow**:
+- useEffect fetches groups when userData changes
+- fetchGroups() gets groups the user belongs to and their member counts
+- createGroup() creates a new group and adds the creator as a member
+- joinGroup() adds user to an existing group by ID
+- handleDeleteGroup() checks permissions and requires teacher password verification
+- Various modals (create, join, password) are controlled by state variables
+- Shows loading spinner while data is being fetched
+
+#### pages/StudyGroup.jsx
+**Purpose**: Main study group interface with chat, files, AI tools, and sessions
+**Components**: Multiple tabs for different functionalities (chat, files, AI tools, sessions, tutor chat)
+**Imported files**: React hooks, React Router, AuthContext, Supabase client, AI services, file parser, transcription service
+**Hooks**: useState, useEffect, useRef for complex state management
+**Methods**:
+- fetchGroup(): Loads group information
+- subscribeMessages(): Sets up real-time message updates
+- subscribeFiles(): Sets up real-time file updates
+- subscribeSessions(): Sets up real-time session updates
+- fetchFiles(): Retrieves group files
+- sendMessage(): Sends chat messages
+- handleFileUpload(): Uploads files to group
+- handleAISummary(): Generates AI summary from content
+- handleAIFlashcards(): Generates AI flashcards
+- handleAIQuiz(): Generates AI quiz
+- createSession(): Creates new study session
+- startRecording(): Starts audio recording for session
+- stopRecording(): Stops audio recording
+- processRecording(): Processes recorded audio
+- sendTutorMessage(): Sends messages to AI tutor
+- handleJoinClick(): Handles joining live sessions
+- openJitsi(): Opens Jitsi video conference
+- deleteMessage(): Deletes chat messages
+- deleteGroup(): Deletes the study group
+- loadRecordingUrl(): Loads session recording URL
+- generateSummaryFromRecording(): Creates AI summary from recording
+- deleteLiveMeeting(): Deletes live meeting/session
+- performSessionDeletion(): Actual session deletion logic
+- verifyTeacherPassword(): Verifies teacher password for sensitive actions
+- requirePasswordForTeacher(): Requires password for teacher actions
+- executePasswordAction(): Executes action after password verification
+- handleOptionClick(): Handles quiz option selection
+- handleSubmitQuiz(): Submits quiz answers
+- handleChatFileSelect(): Handles chat file selection
+- clearChatFile(): Clears selected chat file
+- fetchFileContent(): Extracts content from uploaded files
+- getRoomName(): Gets Jitsi room name
+- getJitsiPublicUrl(): Gets public Jitsi URL
+- submitJoinDetails(): Submits join details for attendance
+- viewAttendance(): Views session attendance
+- scrollToBottom(): Scrolls to bottom of chat
+
+**Detailed Code Flow**:
+- Uses multiple useState hooks for managing complex state (messages, files, sessions, AI content, etc.)
+- useEffect hook sets up data fetching and subscriptions when component mounts
+- fetchGroup() validates user membership and loads group information
+- subscribeMessages() sets up real-time updates with fallback to polling
+- subscribeFiles() and subscribeSessions() also use real-time subscriptions
+- sendMessage() uses optimistic updates for immediate UI feedback
+- handleFileUpload() uploads files to Supabase storage
+- AI functions (summary, flashcards, quiz) use external APIs via services
+- createSession() creates new study sessions and triggers email notifications
+- Recording functionality uses MediaRecorder API for audio capture
+- Jitsi integration provides video conferencing capabilities
+- Attendance tracking records user participation in sessions
+- Various modals (join, attendance, password) provide additional functionality
+
+### 5. Service Files
+
+#### services/openai.js
+**Purpose**: AI integration using Groq API for various study tools
+**Components**: Summary, flashcards, quiz generation, and AI tutor chat
+**Imported files**: None
+**Methods**:
+- generate(): Generic AI generation function with rate limiting
+- generateSummary(): Creates study summaries
+- generateFlashcards(): Creates flashcards from content
+- generateQuiz(): Creates quizzes from content
+- chatWithTutor(): Handles AI tutor conversations
+
+**Detailed Code Flow**:
+- Uses a rate limiting mechanism with cooldown period
+- generate() is the core function that makes API calls to Groq
+- All other functions use generate() with specific prompts
+- Each function has demo mode handling when API keys are missing
+- JSON mode is used for structured responses (flashcards, quiz)
+- Error handling and fallback responses are implemented
+
+#### services/fileParser.js
+**Purpose**: Handles file parsing for different document formats
+**Components**: PDF and DOCX text extraction
+**Imported files**: pdfjs-dist for PDF parsing, mammoth for DOCX parsing
+**Methods**:
+- extractTextFromPDFArrayBuffer(): Extracts text from PDF files
+- extractTextFromDocxArrayBuffer(): Extracts text from DOCX files
+- extractTextFromFile(): Generic file text extraction with format detection
+
+**Detailed Code Flow**:
+- Sets up pdfjs-dist worker for PDF processing
+- extractTextFromPDFArrayBuffer() iterates through all PDF pages
+- extractTextFromDocxArrayBuffer() uses mammoth library for DOCX processing
+- extractTextFromFile() detects file type and uses appropriate parser
+- Handles various file types including Blobs, ArrayBuffers, and URLs
+- Provides fallback text extraction for unknown formats
+
+#### services/transcription.js
+**Purpose**: Handles audio transcription functionality
+**Components**: Audio transcription via Supabase Edge Functions
+**Imported files**: Supabase client
+**Methods**:
+- transcribeRecording(): Transcribes audio either via signed URL or direct file upload
+
+**Detailed Code Flow**:
+- Checks for VITE_TRANSCRIBE_URL environment variable
+- Gets current session token from Supabase auth
+- Can accept either a signed URL or audio blob
+- Makes POST request to transcription endpoint
+- Handles both direct file upload and URL-based transcription
+- Includes error handling and demo mode responses
+
+## Key Features and Architecture
+
+### Authentication System
+- Uses Supabase Auth for user management
+- Implements role-based access (teacher/student)
+- Secure password verification for sensitive actions
+- Real-time authentication state management
+
+### Real-time Features
+- Real-time messaging with optimistic updates
+- Real-time file updates
+- Real-time session updates
+- Fallback to polling when real-time fails
+
+### AI Integration
+- Summary generation from documents
+- Flashcard creation
+- Quiz generation
+- AI tutor chat functionality
+- Audio transcription and AI summarization
+
+### File Management
+- File uploads to Supabase storage
+- Secure file access with signed URLs
+- Support for PDF and DOCX files
+- Text extraction from documents
+
+### Session Management
+- Scheduled study sessions
+- Live video conferencing with Jitsi
+- Audio recording capabilities
+- Attendance tracking
+- Session recordings with AI transcription and summaries
+
+### Security Features
+- Role-based access control
+- Password verification for sensitive actions
+- Secure file storage with access policies
+- Real-time database security rules
+
+## Technology Stack
+### Frontend Technologies
+- **React 19 with hooks**: Chosen for component-based architecture, state management, and efficient UI updates
+- **React Router DOM**: Provides client-side routing for navigation between different views
+- **Tailwind CSS**: Utility-first CSS framework for rapid UI development with consistent styling
+
+### Backend Technologies
+- **Supabase (PostgreSQL, Auth, Storage, Real-time)**: Chosen as a complete backend solution with built-in authentication, database, file storage, and real-time capabilities
+  - PostgreSQL: Robust, reliable SQL database with advanced features
+  - Auth: Secure user authentication and authorization
+  - Storage: Scalable file storage for documents and recordings
+  - Real-time: WebSocket connections for live updates
+
+### AI and Processing Services
+- **Groq API**: Fast AI inference for generating summaries, flashcards, quizzes, and tutoring responses
+- **pdfjs-dist**: PDF parsing library for extracting text from PDF documents
+- **mammoth**: DOCX parsing library for extracting text from Word documents
+
+### Communication Technologies
+- **Jitsi Meet**: Open-source video conferencing solution that can be embedded without requiring user accounts
+- **MediaRecorder API**: Browser-native API for capturing audio recordings
+
+### Serverless Computing
+- **Supabase Edge Functions**: Serverless functions for handling tasks like email notifications without managing servers
+
+### Development Tools
+- **Vite**: Fast build tool and development server with hot module replacement
+
+### Why These Technologies?
+- **Rapid Development**: Vite + React + Tailwind enable fast iteration and development
+- **Scalability**: Supabase provides horizontal scaling for database, storage, and real-time features
+- **Cost Efficiency**: Many of these technologies offer generous free tiers
+- **Security**: Built-in authentication, secure storage, and access controls
+- **Real-time Features**: Supabase real-time capabilities enable live collaboration
+- **AI Integration**: Groq API provides fast AI responses for educational tools
+- **Open Source**: Jitsi and other open-source components reduce vendor lock-in
+- **Cross-browser Compatibility**: Standard web APIs ensure wide browser support
+
+## Connectivity and Implementation Details
+
+### 1. Database Connectivity (Supabase)
+The project uses Supabase as its backend service, which provides PostgreSQL database connectivity:
+
+**Implementation:**
+- **Connection Setup**: The `services/supabase.js` file establishes the connection using environment variables:
+  ```javascript
+  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+  const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+  ```
+- **Client Creation**: Uses `createClient()` from `@supabase/supabase-js` to establish the connection
+- **Configuration**: Includes auth settings like `persistSession: true` and `autoRefreshToken: true`
+
+**Developer Knowledge:**
+- The application checks for environment variables and creates a mock client if they're missing (for development/demo mode)
+- Connection is established once and reused throughout the application
+- Uses Supabase's built-in authentication system
+
+### 2. Real-time Connectivity
+The project implements real-time features using Supabase's real-time functionality:
+
+**Implementation:**
+- **Message Subscriptions**: In `StudyGroup.jsx`, the `subscribeMessages()` function creates real-time channels:
+  ```javascript
+  const channel = supabase.channel(`messages:group:${groupId}`)
+  ```
+- **Event Listeners**: Listens for INSERT, UPDATE, and DELETE events on database tables
+- **Fallback Mechanism**: Implements polling as a fallback when real-time fails
+
+**Developer Knowledge:**
+- Real-time updates work through WebSocket connections
+- If real-time fails, the system falls back to periodic polling every 3 seconds
+- Channels are cleaned up when components unmount to prevent memory leaks
+
+### 3. File Storage Connectivity
+Connectivity to Supabase Storage for file handling:
+
+**Implementation:**
+- **Upload Operations**: Files are uploaded to specific buckets using:
+  ```javascript
+  await supabase.storage.from('group-files').upload(path, file);
+  ```
+- **URL Generation**: Creates both public and signed URLs for secure access
+- **Bucket Management**: Uses separate buckets for different purposes ('group-files', 'session-recordings')
+
+**Developer Knowledge:**
+- Signed URLs expire after 1 hour (3600 seconds) for security
+- Different storage buckets are used for different purposes
+- Files are organized by group ID for easy access control
+
+### 4. External API Connectivity
+Integration with external services:
+
+**Groq API for AI Services:**
+- **API Calls**: Made through `/groq/chat/completions` endpoint using fetch
+- **Authentication**: Uses Bearer token from `VITE_GROQ_API_KEY` environment variable
+- **Rate Limiting**: Implements cooldown periods to respect API limits
+
+**Transcription Service:**
+- **Edge Function Integration**: Connects to Supabase Edge Functions for audio transcription
+- **Authentication**: Uses Supabase session tokens for authorization
+
+### 5. Authentication Connectivity
+User authentication flow:
+
+**Implementation:**
+- **Session Management**: Uses Supabase's built-in session management
+- **Token Handling**: Automatically refreshes tokens
+- **State Persistence**: Maintains authentication state across page reloads
+
+**Developer Knowledge:**
+- Authentication state is managed globally via AuthContext
+- Session tokens are automatically refreshed
+- Authentication state persists across browser sessions
+
+### 6. Video Conference Connectivity (Jitsi)
+Integration with Jitsi for video conferencing:
+
+**Implementation:**
+- **Dynamic URLs**: Creates unique meeting URLs using group and session IDs
+- **Window Management**: Opens meetings in new browser windows/tabs
+- **Pop-up Handling**: Includes fallback for browsers blocking pop-ups
+
+**Developer Knowledge:**
+- No additional authentication required for Jitsi
+- Meeting rooms are uniquely identified per session
+- Cross-origin considerations are handled by Jitsi's infrastructure
+
+## Other Important Developer Implementation Details
+
+### 1. State Management Strategy
+- **Local Component State**: Uses React's useState for component-specific state
+- **Global Context**: AuthContext for authentication state across the app
+- **Optimistic Updates**: Implements immediate UI updates with server confirmation
+
+### 2. Error Handling Approach
+- **Graceful Degradation**: Works in demo mode when API keys are missing
+- **User-Friendly Messages**: Translates technical errors to user-understandable messages
+- **Logging**: Comprehensive logging for debugging while maintaining user privacy
+
+### 3. Performance Optimization
+- **Lazy Loading**: Routes are lazy-loaded to reduce initial bundle size
+- **Real-time vs Polling**: Intelligent switching between real-time and polling
+- **Memoization**: Uses useMemo and React.memo where appropriate
+- **Optimistic UI**: Immediate feedback with background synchronization
+
+### 4. Security Implementation
+- **Role-Based Access Control**: Teachers vs students have different permissions
+- **Password Verification**: Extra security for sensitive actions
+- **Secure File Access**: Signed URLs with expiration times
+- **Input Validation**: Client and server-side validation
+
+### 5. Data Consistency Strategies
+- **Database as Source of Truth**: UI always syncs with database data
+- **Conflict Resolution**: Handles concurrent updates gracefully
+- **Transaction Safety**: Critical operations use atomic database operations
+
+### 6. Environment Configuration
+- **Multiple Environments**: Demo mode when environment variables are missing
+- **Proxy Configuration**: Vite proxy for API requests
+- **Environment Variables**: Centralized configuration management
+
+### 7. Deployment Considerations
+- **Build Process**: Vite-based optimized builds
+- **Static Assets**: Proper handling of static resources
+- **CDN Integration**: For optimal asset delivery
+
+### 8. Monitoring and Debugging
+- **Comprehensive Logging**: Strategic placement of console logs
+- **Error Boundaries**: Prevents app crashes from component errors
+- **Performance Metrics**: Loading states and indicators
+
+## Detailed Code Flow for Key Modules
+
+### Session Email Notification Flow
+1. Teacher creates a session via createSession() in StudyGroup.jsx
+2. After successful database insertion, supabase.functions.invoke('notify-group-session') is called
+3. The Supabase Edge Function receives session details (topic, start time, group info)
+4. The function sends emails to all group members using an email service
+5. Success/error is reported back to the frontend
+
+### Recording to Summary Pipeline
+1. Teacher clicks "Record Session" which triggers startRecording()
+2. MediaRecorder captures audio using getUserMedia()
+3. When stopped, processRecording() uploads audio to Supabase storage
+4. transcribeRecording() converts audio to text via external service
+5. generateSummary() creates an AI summary from the transcription
+6. Both transcription and summary are saved to the session record
+7. Updates are reflected in the UI for all users
+
+### Attendance Tracking Flow
+1. Student clicks "Join Live Meeting" which triggers handleJoinClick()
+2. If student, a modal appears requesting name and role number
+3. On submission, submitJoinDetails() stores attendance in session_attendance table
+4. After successful storage, openJitsi() launches the video conference
+5. Teachers can view attendance via viewAttendance() which retrieves records
+
+### Group Access Control
+1. Group ID is extracted from URL using useParams()
+2. fetchGroup() validates user membership using group_members table
+3. Real-time checks ensure only members can access group content
+4. Different permissions based on user role (teacher vs student)
+5. Session and file access restricted to group members only
+
+### Jitsi Integration and Session Opening
+1. getRoomName() creates a unique room identifier: `study-group-${groupId}-${session?.id || Date.now()}`
+2. getJitsiPublicUrl() generates the public Jitsi URL: `https://meet.jit.si/${meetingId}`
+3. handleJoinClick() checks if user is teacher (direct access) or student (requires name/role)
+4. submitJoinDetails() records attendance before opening the meeting
+5. openJitsi() opens the meeting in a new browser window with dimensions 1200x800px
+
+### Session Scheduling Process
+1. createSession() validates title, description, and future start time
+2. New session record is created in 'sessions' table with group_id, title, description, start_time, etc.
+3. supabase.functions.invoke('notify-group-session') sends email notifications to all group members
+4. Real-time updates via subscribeSessions() ensure all users see the new session
+5. Sessions are displayed in chronological order with join/delete options
+
+## Line-by-Line Execution Flow
+
+### Project Initialization
+1. `npm run dev` command starts the Vite development server
+2. Vite reads the `vite.config.js` file to configure the development environment
+3. `index.html` is loaded, which contains the root div element with id 'root'
+4. `main.jsx` executes first, importing React and ReactDOM
+5. The App component is rendered inside the root element using createRoot()
+6. React StrictMode wraps the entire application for development checks
+
+### App.jsx Execution
+1. App component initializes with React Router's BrowserRouter
+2. AuthProvider wraps the application to provide authentication context
+3. AppRoutes component is rendered to handle routing logic
+4. For unauthenticated users, Welcome page is shown
+5. For authenticated users, navigation to Dashboard or StudyGroup is allowed
+6. ProtectedRoute components check authentication state before allowing access
+
+### AuthContext.jsx Execution
+1. AuthProvider component initializes with useState hooks for user state
+2. useEffect hook runs on component mount to initialize authentication
+3. loadProfile() function fetches current user session from Supabase
+4. onAuthStateChange() subscribes to authentication state changes
+5. Context value is memoized and provided to child components
+6. Authentication state is maintained throughout the application lifecycle
+
+### StudyGroup.jsx Component Execution
+1. Component mounts with multiple useState hooks for managing complex state
+2. useEffect hook runs to initialize group data and set up subscriptions
+3. fetchGroup() retrieves group information and validates user membership
+4. subscribeMessages() sets up real-time message updates with fallback polling
+5. subscribeFiles() and subscribeSessions() set up additional real-time subscriptions
+6. Event listeners are registered for real-time updates
+7. When component unmounts, cleanup functions remove event listeners
+
+### Message Flow Execution
+1. User types message in chat input field
+2. sendMessage() function is called with the message content
+3. Optimistic update adds message to local state immediately
+4. Supabase database insertion happens in background
+5. Real-time subscription receives the new message from database
+6. Message appears in chat for all connected users
+7. If real-time fails, polling mechanism fetches new messages every 3 seconds
+
+### File Upload Execution
+1. User selects file through file input
+2. handleFileUpload() function processes the selected file
+3. File is uploaded to Supabase storage in 'group-files' bucket
+4. File metadata is saved to 'files' table in database
+5. Real-time subscription broadcasts new file to all group members
+6. File appears in files list for all connected users
+
+### AI Integration Flow
+1. User clicks AI feature (summary, flashcards, quiz)
+2. handleAISummary/Flashcards/Quiz functions prepare content
+3. Services/openai.js functions make API calls to Groq
+4. Environment variables are checked for API key availability
+5. Rate limiting prevents excessive API calls
+6. AI response is processed and displayed to user
+7. Demo mode provides fallback when API keys are missing
+
+### Session Creation Flow
+1. Teacher clicks 'Create Session' button
+2. createSession() validates session details (title, description, time)
+3. New session is inserted into 'sessions' table
+4. supabase.functions.invoke() triggers email notification function
+5. Real-time subscription broadcasts new session to all group members
+6. Session appears in sessions list with start time and join options
+
+### Jitsi Integration Flow
+1. User clicks 'Join Live Meeting' button
+2. handleJoinClick() determines if user is teacher or student
+3. For students, attendance modal collects name and role number
+4. submitJoinDetails() records attendance in session_attendance table
+5. getRoomName() generates unique Jitsi room identifier
+6. getJitsiPublicUrl() creates public Jitsi meeting URL
+7. openJitsi() opens meeting in new browser window
+
+### Recording and Transcription Flow
+1. Teacher clicks 'Record Session' button
+2. startRecording() initializes MediaRecorder with audio stream
+3. Audio chunks are collected during recording
+4. stopRecording() finalizes the recording process
+5. processRecording() uploads audio to Supabase storage
+6. transcribeRecording() sends audio to transcription service
+7. generateSummaryFromRecording() creates AI summary from transcription
+8. Results are saved to session record and displayed to users

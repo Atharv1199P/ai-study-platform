@@ -15,6 +15,7 @@ export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
   const [userData, setUserData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [wasAuthenticated, setWasAuthenticated] = useState(false);
 
   const loadProfile = async (user) => {
     if (!user) {
@@ -23,10 +24,10 @@ export const AuthProvider = ({ children }) => {
     }
 
     const { data, error } = await supabase
-      .from('profiles')
+      .from('users')
       .select('*')
       .eq('id', user.id)
-      .single();
+      .maybeSingle();
 
     if (error) {
       // eslint-disable-next-line no-console
@@ -34,8 +35,19 @@ export const AuthProvider = ({ children }) => {
       setUserData({
         id: user.id,
         email: user.email,
-        name: user.email,
-        role: 'student',
+        name: user.user_metadata?.full_name || '',
+        role: user.user_metadata?.role || 'student',
+      });
+      return;
+    }
+
+    // Profile should always exist due to the insert in register function
+    if (!data) {
+      setUserData({
+        id: user.id,
+        email: user.email,
+        name: user.user_metadata?.full_name || '',
+        role: user.user_metadata?.role || 'student',
       });
       return;
     }
@@ -43,7 +55,7 @@ export const AuthProvider = ({ children }) => {
     setUserData({
       id: data.id,
       email: data.email,
-      name: data.name,
+      name: data.full_name,
       role: data.role || 'student',
     });
   };
@@ -52,30 +64,33 @@ export const AuthProvider = ({ children }) => {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
+      options: {
+        data: {
+          full_name: name,
+          role: role
+        }
+      }
     });
 
     if (error) {
       throw error;
     }
 
-    const user = data.user;
-
-    if (user) {
-      const { error: profileError } = await supabase.from('profiles').insert({
-        id: user.id,
-        email,
-        name,
-        role,
-        created_at: new Date().toISOString(),
-      });
+    // Insert user profile data into the users table
+    if (data.user) {
+      const { error: profileError } = await supabase
+        .from('users')
+        .insert({
+          id: data.user.id,
+          email: data.user.email,
+          full_name: name,
+          role: role
+        });
 
       if (profileError) {
-        // eslint-disable-next-line no-console
-        console.error('Error creating profile:', profileError);
-        throw new Error('Failed to create user profile: ' + profileError.message);
+        console.error('Error creating user profile:', profileError);
+        // Don't throw error here as auth user was created successfully
       }
-
-      await loadProfile(user);
     }
 
     return data;
@@ -88,10 +103,7 @@ export const AuthProvider = ({ children }) => {
 
     if (error) throw error;
 
-    if (data.user) {
-      await loadProfile(data.user);
-    }
-
+    // Profile will be loaded by onAuthStateChange listener
     return data;
   }, []);
   const logout = useCallback(async () => {
@@ -103,14 +115,6 @@ export const AuthProvider = ({ children }) => {
     }
     setCurrentUser(null);
     setUserData(null);
-
-    // Ensure user lands on the Welcome page after logout
-    try {
-      window.location.replace('/');
-    } catch (e) {
-      // eslint-disable-next-line no-console
-      console.error('Error redirecting to welcome after logout:', e);
-    }
   }, []);
 
   useEffect(() => {
@@ -130,12 +134,18 @@ export const AuthProvider = ({ children }) => {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
+      // Update current user from session
       setCurrentUser(session?.user ?? null);
+
       if (session?.user) {
+        setWasAuthenticated(true);
         await loadProfile(session.user);
       } else {
         setUserData(null);
+
+        // Disable automatic redirects to prevent redirect loops
+        // Users will be redirected by React Router instead
       }
     });
 
@@ -151,7 +161,7 @@ export const AuthProvider = ({ children }) => {
     login,
     logout,
     loading,
-  }), [currentUser, userData, register, login, logout, loading]);
+  }), [currentUser, userData, register, login, logout, loading, wasAuthenticated]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

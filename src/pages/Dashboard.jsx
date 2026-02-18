@@ -17,6 +17,10 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showJoinModal, setShowJoinModal] = useState(false);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [passwordAction, setPasswordAction] = useState(null);
+  const [passwordInput, setPasswordInput] = useState('');
+  const [passwordError, setPasswordError] = useState('');
   const [groupName, setGroupName] = useState('');
   const [groupDescription, setGroupDescription] = useState('');
   const [joinGroupId, setJoinGroupId] = useState('');
@@ -234,30 +238,132 @@ const Dashboard = () => {
     }
   };
 
+  const verifyTeacherPassword = async (password) => {
+    try {
+      // Re-authenticate the user with their password
+      const { error } = await supabase.auth.signInWithPassword({
+        email: userData.email,
+        password: password,
+      });
+
+      if (error) {
+        setPasswordError('Invalid password');
+        return false;
+      }
+
+      setPasswordError('');
+      return true;
+    } catch (error) {
+      setPasswordError('Password verification failed');
+      return false;
+    }
+  };
+
+  const requirePasswordForTeacher = (action) => {
+    if (userData?.role === 'teacher') {
+      setPasswordAction(action);
+      setShowPasswordModal(true);
+      setPasswordInput('');
+      setPasswordError('');
+      return true;
+    }
+    return false;
+  };
+
+  const executePasswordAction = async () => {
+    const isValid = await verifyTeacherPassword(passwordInput);
+    if (isValid && passwordAction) {
+      await passwordAction.callback();
+      setShowPasswordModal(false);
+      setPasswordAction(null);
+      setPasswordInput('');
+      setPasswordError('');
+    }
+  };
+
   const handleDeleteGroup = async (group) => {
-    if (!userData || userData.id !== group.created_by) {
-      alert('Only the teacher who created this group can delete it.');
+    // Only group creator or teachers can delete groups
+    const canDelete = userData && (
+      userData.role === 'teacher' || 
+      userData.id === group.created_by
+    );
+
+    if (!canDelete) {
+      alert('Only teachers or group creators can delete groups.');
       return;
     }
 
-    const confirmDelete = window.confirm(
-      `Delete group "${group.name}"? This will remove all messages, files, sessions, and memberships.`,
-    );
+    // Require password verification for teachers
+    if (userData.role === 'teacher') {
+      requirePasswordForTeacher({
+        type: 'deleteGroup',
+        callback: () => performGroupDeletion(group)
+      });
+      return;
+    }
 
+    // Direct deletion for group creator (non-teacher)
+    await performGroupDeletion(group);
+  };
+
+  const performGroupDeletion = async (group) => {
+    const confirmDelete = window.confirm(
+      `Are you sure you want to delete the group "${group.name}"? This action cannot be undone and will remove all messages, files, and sessions.`
+    );
+    
     if (!confirmDelete) return;
 
     try {
+      console.log('🗑️ Deleting group:', group.id);
+      
+      // Delete all associated data
+      // 1. Delete all messages
       await supabase.from('messages').delete().eq('group_id', group.id);
+      
+      // 2. Delete all files and storage data
+      const { data: files } = await supabase
+        .from('files')
+        .select('path')
+        .eq('group_id', group.id);
+      
+      if (files && files.length > 0) {
+        const filePaths = files.map(f => f.path).filter(Boolean);
+        if (filePaths.length > 0) {
+          await supabase.storage.from('group-files').remove(filePaths);
+        }
+      }
       await supabase.from('files').delete().eq('group_id', group.id);
+      
+      // 3. Delete all sessions and recordings
+      const { data: sessions } = await supabase
+        .from('sessions')
+        .select('recording_path')
+        .eq('group_id', group.id);
+      
+      if (sessions && sessions.length > 0) {
+        const recordingPaths = sessions.map(s => s.recording_path).filter(Boolean);
+        if (recordingPaths.length > 0) {
+          await supabase.storage.from('session-recordings').remove(recordingPaths);
+        }
+      }
       await supabase.from('sessions').delete().eq('group_id', group.id);
+      
+      // 4. Delete all group members
       await supabase.from('group_members').delete().eq('group_id', group.id);
-
+      
+      // 5. Finally delete the group
       const { error } = await supabase.from('groups').delete().eq('id', group.id);
+      
       if (error) throw error;
-
+      
+      console.log('✅ Group deleted successfully');
+      alert('Group deleted successfully.');
+      
+      // Refresh groups list
       fetchGroups();
+      
     } catch (err) {
-      console.error('Error deleting group:', err);
+      console.error('❌ Delete group failed:', err);
       setError(err.message || 'Failed to delete group');
     }
   };
@@ -270,7 +376,7 @@ const Dashboard = () => {
             Dashboard
           </h2>
           <p className="text-xs text-slate-400">
-            Welcome back, {userData?.name}. Organize your classes and sessions.
+            Welcome back, {userData.name}. Organize your classes and sessions.
           </p>
         </div>
         <div className="flex items-center gap-3 text-xs sm:text-sm">
@@ -391,6 +497,14 @@ const Dashboard = () => {
                       Delete Group
                     </button>
                   )}
+                  {userData?.role === 'teacher' && userData.id !== group.created_by && (
+                    <button
+                      onClick={() => handleDeleteGroup(group)}
+                      className="w-full bg-orange-700/90 text-white py-2 px-4 rounded-full hover:bg-orange-600 transition text-xs"
+                    >
+                      🗑️ Delete (Teacher)
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -502,8 +616,59 @@ const Dashboard = () => {
           </div>
         </div>
       )}
+
+      {/* Password Confirmation Modal */}
+      {showPasswordModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-96 max-w-full mx-4">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">
+              Teacher Verification Required
+            </h3>
+            <p className="text-sm text-gray-600 mb-4">
+              As a teacher, you need to verify your identity to perform this action.
+            </p>
+            
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Enter your password:
+              </label>
+              <input
+                type="password"
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                className="w-full px-3 py-2 text-black border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                placeholder="Enter your login password"
+                autoFocus
+              />
+              {passwordError && (
+                <p className="text-red-500 text-sm mt-2">{passwordError}</p>
+              )}
+            </div>
+
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => {
+                  setShowPasswordModal(false);
+                  setPasswordAction(null);
+                  setPasswordInput('');
+                  setPasswordError('');
+                }}
+                className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={executePasswordAction}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+              >
+                Verify & Continue
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
-  );
+  );footer
 };
 
 export default Dashboard;

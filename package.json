@@ -1,5 +1,5 @@
 {
-  "name": "megaproject",
+  "name": "studygrid",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -7,16 +7,23 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:audio-storage": "node test_audio_storage.js",
+    "check:bucket": "node check_bucket.js",
+    "test:simple-audio": "node simple_audio_test.js",
+    "check:policies": "node check_policies.js",
+    "fix:audio-storage": "echo 'Run fix_audio_storage.sql in your Supabase SQL Editor'",
+    "verify:audio-fix": "node verify_audio_fix.js",
+    "test:bucket-upload": "node test_bucket_upload.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.48.0",
-    
+    "dotenv": "^16.6.1",
+    "mammoth": "^1.6.2",
+    "pdfjs-dist": "^3.11.81",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-router-dom": "^6.26.0",
-    "pdfjs-dist": "^3.11.81",
-    "mammoth": "^1.6.2"
+    "react-router-dom": "^6.26.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
@@ -29,6 +36,7 @@
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
     "postcss": "^8.4.41",
+    "supabase": "^2.67.2",
     "tailwindcss": "^3.4.9",
     "vite": "npm:rolldown-vite@7.2.5"
   },

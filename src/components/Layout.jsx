@@ -24,7 +24,7 @@ const Layout = ({ children }) => {
           {children}
         </main>
 
-        <footer className="mt-4 text-xs text-slate-500 text-center">
+        <footer className="mt-4 text-xs text-slate-100 text-center">
           Made for focused, collaborative learning.
         </footer>
       </div>

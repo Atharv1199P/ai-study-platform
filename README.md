@@ -24,6 +24,12 @@ A complete collaborative platform where students and teachers can create study g
 ### Study Groups
 - **Real-time Chat**: Instant messaging with timestamps
 - **File Upload**: Upload PDF, text, and document files
+- **Live Sessions**:
+  - Schedule and join live video meetings (Jitsi Meet)
+  - **Audio Recording**: Teachers can record sessions
+  - **Auto-Transcription**: AI converts speech to text
+  - **Smart Summary**: AI generates study notes from the session
+  - **Attendance**: Track who joined the session
 - **AI Tools**:
   - **Summary**: Generate concise summaries of study notes
   - **Flashcards**: Create interactive flashcards from content
@@ -54,7 +60,7 @@ npm install
 1. Go to [Supabase](https://supabase.com/)
 2. Create a new project
 3. Copy your **Project URL** and **anon public key**
-4. Create the following tables: `profiles`, `groups`, `group_members`, `messages`, `files`, `sessions`
+4. Create the following tables: `users`, `groups`, `group_members`, `messages`, `files`, `sessions`
 5. Create a Storage bucket named `group-files` (public)
 
 ### 3. Groq Setup
@@ -121,7 +127,7 @@ src/
 │   ├── supabase.js             # Supabase client
 │   ├── openai.js               # Groq API integration
 │   ├── fileParser.js           # File parsing utilities
-│   └── rateLimiter.js          # API rate limiting
+│   └── transcription.js        # Audio transcription service
 ├── App.jsx                     # Main app component with routing
 ├── main.jsx                    # Entry point
 └── index.css                   # Global styles
@@ -169,7 +175,7 @@ src/
 - Ensure Supabase URL and anon key are correct
 - Check table structures and RLS policies
 - Verify Realtime is enabled for messages and sessions
-
+- For audio recording issues, ensure the `session-recordings` bucket exists and has correct policies (see [TROUBLESHOOTING_LIVE_SESSIONS.md](TROUBLESHOOTING_LIVE_SESSIONS.md))
 ### Groq Errors
 - Verify your API key is correct
 - Check your Groq account has credits
@@ -179,6 +185,14 @@ src/
 - Clear `node_modules` and reinstall: `rm -rf node_modules && npm install`
 - Check Node.js version (recommended: v18+)
 
+### Group Creation Issues
+- See [TROUBLESHOOTING_GROUPS.md](TROUBLESHOOTING_GROUPS.md) for detailed troubleshooting
+- Verify user roles in the profiles table
+- Check that RLS policies are correctly configured
+
+### Audio Storage Testing
+- Run `npm run test:audio-storage` to verify audio recording storage functionality
+- This test checks if the `session-recordings` bucket exists and if files can be uploaded/downloaded
 ## Deployment
 
 ### Vercel
